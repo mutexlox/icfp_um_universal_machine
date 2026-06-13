@@ -93,64 +93,53 @@ impl UniversalMachine {
     // Return true iff operation should continue
     fn step(&mut self) -> bool {
         let inst = Instruction(*self.program.get(self.finger).unwrap());
-        println!("{:?}", inst);
-        println!("{:?}", self.registers);
-        println!("{:?}", self.finger);
+        let a = self.registers[inst.a()];
+        let b = self.registers[inst.b()];
+        let c = self.registers[inst.c()];
         match inst.operator() {
             Operator::CMov => {
-                if self.registers[inst.c()] != 0 {
-                    self.registers[inst.a()] = self.registers[inst.b()]
+                if c != 0 {
+                    self.registers[inst.a()] = b
                 }
             }
             Operator::ArrayIndex => {
-                self.registers[inst.a()] = if inst.b() == 0 {
-                    self.program[self.registers[inst.c()] as usize]
+                self.registers[inst.a()] = if b == 0 {
+                    self.program[c as usize]
                 } else {
-                    self.memory[inst.b() - 1][self.registers[inst.c()] as usize]
+                    self.memory[b as usize - 1][c as usize]
                 }
             }
             Operator::ArrayAmend => {
-                if inst.b() == 0 {
-                    self.program[inst.b()] = self.registers[inst.c()]
+                if a == 0 {
+                    self.program[b as usize] = c
                 } else {
-                    self.memory[inst.a() - 1][inst.b()] = self.registers[inst.c()]
+                    self.memory[a as usize - 1][b as usize] = c
                 }
             }
-            Operator::Add => {
-                self.registers[inst.a()] =
-                    self.registers[inst.b()].wrapping_add(self.registers[inst.c()])
-            }
-            Operator::Mul => {
-                self.registers[inst.a()] =
-                    self.registers[inst.b()].wrapping_mul(self.registers[inst.c()])
-            }
-            Operator::Div => {
-                self.registers[inst.a()] = self.registers[inst.b()] / self.registers[inst.c()]
-            }
-            Operator::Nand => {
-                self.registers[inst.a()] = !(self.registers[inst.b()] & self.registers[inst.c()])
-            }
+            Operator::Add => self.registers[inst.a()] = b.wrapping_add(c),
+            Operator::Mul => self.registers[inst.a()] = b.wrapping_mul(c),
+            Operator::Div => self.registers[inst.a()] = b / c,
+            Operator::Nand => self.registers[inst.a()] = !(b & c),
             Operator::Halt => return false,
             Operator::Alloc => {
                 if let Some(index) = self.free_list.pop_front() {
-                    self.memory[index] = vec![0; self.registers[inst.c()] as usize];
+                    self.memory[index] = vec![0; c as usize];
                     self.registers[inst.b()] = (index + 1) as u32;
                 } else {
-                    self.memory.push(vec![0; self.registers[inst.c()] as usize]);
+                    self.memory.push(vec![0; c as usize]);
                     self.registers[inst.b()] = self.memory.len() as u32;
                 }
             }
             Operator::Abandon => {
-                let c = self.registers[inst.c()] as usize;
                 if c == 0 {
                     panic!("Cannot abandon program array");
                 }
-                self.memory[c - 1].clear();
-                self.free_list.push_back(c - 1);
+                self.memory[c as usize - 1].clear();
+                self.free_list.push_back(c as usize - 1);
             }
             Operator::Output => {
-                assert!(self.registers[inst.c()] < 256);
-                print!("{}", self.registers[inst.c()] as u8 as char);
+                assert!(c < 256);
+                print!("{}", c as u8 as char);
             }
             Operator::Input => {
                 let mut input = [0u8];
@@ -163,11 +152,10 @@ impl UniversalMachine {
                 };
             }
             Operator::LoadProgram => {
-                let b = self.registers[inst.b()] as usize;
                 if b != 0 {
-                    self.program = self.memory[b - 1].clone();
+                    self.program = self.memory[b as usize - 1].clone();
                 }
-                self.finger = self.registers[inst.c()] as usize;
+                self.finger = c as usize;
                 return true;
             }
             Operator::Orthography => self.registers[inst.a_orthog()] = inst.value_orthography(),
