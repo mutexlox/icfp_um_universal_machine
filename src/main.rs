@@ -1,5 +1,6 @@
 use anyhow::{Result, bail};
 use bitfield::bitfield;
+use num_enum::TryFromPrimitive;
 use std::collections::VecDeque;
 use std::io::{Read, Write};
 use std::{env, fs, path};
@@ -18,7 +19,8 @@ fn read_program(path: &path::Path) -> Result<Vec<u32>> {
         .collect())
 }
 
-#[derive(Debug)]
+#[derive(Debug, TryFromPrimitive)]
+#[repr(u8)]
 enum Operator {
     CMov = 0,
     ArrayIndex = 1,
@@ -36,28 +38,6 @@ enum Operator {
     Orthography = 13,
 }
 
-impl From<u8> for Operator {
-    fn from(value: u8) -> Self {
-        match value {
-            0 => Operator::CMov,
-            1 => Operator::ArrayIndex,
-            2 => Operator::ArrayAmend,
-            3 => Operator::Add,
-            4 => Operator::Mul,
-            5 => Operator::Div,
-            6 => Operator::Nand,
-            7 => Operator::Halt,
-            8 => Operator::Alloc,
-            9 => Operator::Abandon,
-            10 => Operator::Output,
-            11 => Operator::Input,
-            12 => Operator::LoadProgram,
-            13 => Operator::Orthography,
-            _ => panic!("Unknown operator {}", value),
-        }
-    }
-}
-
 bitfield! {
     pub struct Instruction(u32);
     impl Debug;
@@ -66,7 +46,7 @@ bitfield! {
     u8, into usize, a, _: 8, 6;
     value_orthography, _: 24, 0;
     u8, into usize, a_orthog, _: 27, 25;
-    u8, into Operator, operator, _: 31, 28;
+    u8, try_into Operator, operator, _: 31, 28;
 }
 
 #[derive(Debug)]
@@ -96,7 +76,7 @@ impl UniversalMachine {
         let a = self.registers[inst.a()];
         let b = self.registers[inst.b()];
         let c = self.registers[inst.c()];
-        match inst.operator() {
+        match inst.operator().expect("Invalid operator") {
             Operator::CMov => {
                 if c != 0 {
                     self.registers[inst.a()] = b
