@@ -65,7 +65,7 @@ bitfield! {
     u8, into usize, b, _: 5, 3;
     u8, into usize, a, _: 8, 6;
     value_orthography, _: 24, 0;
-    u8, into usize, a_orthog, _: 27, 24;
+    u8, into usize, a_orthog, _: 27, 25;
     u8, into Operator, operator, _: 31, 28;
 }
 
@@ -93,6 +93,9 @@ impl UniversalMachine {
     // Return true iff operation should continue
     fn step(&mut self) -> bool {
         let inst = Instruction(*self.program.get(self.finger).unwrap());
+        println!("{:?}", inst);
+        println!("{:?}", self.registers);
+        println!("{:?}", self.finger);
         match inst.operator() {
             Operator::CMov => {
                 if self.registers[inst.c()] != 0 {
@@ -138,11 +141,12 @@ impl UniversalMachine {
                 }
             }
             Operator::Abandon => {
-                if inst.c() == 0 {
+                let c = self.registers[inst.c()] as usize;
+                if c == 0 {
                     panic!("Cannot abandon program array");
                 }
-                self.memory[inst.c() - 1].clear();
-                self.free_list.push_back(inst.c() - 1);
+                self.memory[c - 1].clear();
+                self.free_list.push_back(c - 1);
             }
             Operator::Output => {
                 assert!(self.registers[inst.c()] < 256);
@@ -159,10 +163,11 @@ impl UniversalMachine {
                 };
             }
             Operator::LoadProgram => {
-                if inst.b() != 0 {
-                    self.program = self.memory[inst.b() - 1].clone();
+                let b = self.registers[inst.b()] as usize;
+                if b != 0 {
+                    self.program = self.memory[b - 1].clone();
                 }
-                self.finger = inst.c();
+                self.finger = self.registers[inst.c()] as usize;
                 return true;
             }
             Operator::Orthography => self.registers[inst.a_orthog()] = inst.value_orthography(),
