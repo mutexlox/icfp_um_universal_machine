@@ -72,7 +72,7 @@ impl UniversalMachine {
 
     // Return true iff operation should continue
     fn step(&mut self) -> bool {
-        let inst = Instruction(*self.program.get(self.finger).unwrap());
+        let inst = Instruction(self.program[self.finger]);
         let a = self.registers[inst.a()];
         let b = self.registers[inst.b()];
         let c = self.registers[inst.c()];
@@ -103,7 +103,7 @@ impl UniversalMachine {
             Operator::Halt => return false,
             Operator::Alloc => {
                 if let Some(index) = self.free_list.pop_front() {
-                    self.memory[index] = vec![0; c as usize];
+                    self.memory[index].resize(c as usize, 0);
                     self.registers[inst.b()] = (index + 1) as u32;
                 } else {
                     self.memory.push(vec![0; c as usize]);
