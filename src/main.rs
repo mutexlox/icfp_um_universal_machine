@@ -144,7 +144,7 @@ impl UniversalMachine {
             Operator::Input => {
                 let mut input = [0u8];
                 std::io::stdin()
-                    .read(&mut input)
+                    .read_exact(&mut input)
                     .expect("Failed to read input");
                 self.registers[inst.c()] = match input[0] {
                     0 => u32::MAX,
@@ -171,7 +171,7 @@ impl UniversalMachine {
 
 fn main() {
     let program_path = env::args().nth(1).expect("need path to program");
-    let program = read_program(&path::Path::new(&program_path)).expect("failed to read program");
+    let program = read_program(path::Path::new(&program_path)).expect("failed to read program");
     let mut um = UniversalMachine::new(program);
     um.run();
 }
