@@ -1,7 +1,7 @@
 use anyhow::{Result, bail};
 use bitfield::bitfield;
 use std::collections::VecDeque;
-use std::io::Read;
+use std::io::{Read, Write};
 use std::{env, fs, path};
 
 fn read_program(path: &path::Path) -> Result<Vec<u32>> {
@@ -139,7 +139,9 @@ impl UniversalMachine {
             }
             Operator::Output => {
                 assert!(c < 256);
-                print!("{}", c as u8 as char);
+                std::io::stdout()
+                    .write_all(&[c as u8])
+                    .expect("Unable to write to stdout");
             }
             Operator::Input => {
                 let mut input = [0u8];
